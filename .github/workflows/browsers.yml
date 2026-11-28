@@ -11,7 +11,9 @@ jobs:
   test-https:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.55.0-noble
+      # Keep in sync with the playwright npm version below; the image only
+      # ships browsers for its own release.
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
       env:
         HOME: /root
         KEY_ALGORITHMS: "RSA2048 RSA3072 RSA4096 ECP256 ECP384 ECP521 ED25519"
@@ -46,7 +48,7 @@ jobs:
         if: matrix.browser != 'curl'
         run: |
           npm init -y
-          npm install --save-dev playwright@latest
+          npm install --save-dev playwright@1.65.1
 
       - name: Install Caddy
         run: |
