@@ -16,15 +16,25 @@
       system:
       let
         pkgs = import nixpkgs { inherit system; };
+        version = "1.0.0-rc.2";
+        # A flake can't see git tags, so append the commit as semver build
+        # metadata instead of the justfile's tag-dependent -unstable suffix.
+        rev = self.shortRev or self.dirtyShortRev or "unknown";
       in
       {
         packages = {
           reactor-ca = pkgs.buildGoModule {
             pname = "reactor-ca";
-            version = "1.0.0-rc.2";
+            inherit version;
             src = ./.;
 
             vendorHash = "sha256-5KZ9wXpgz7l8478IUtLRmaXGFUyrn/lZjgmSw4V29jg=";
+
+            ldflags = [
+              "-s"
+              "-w"
+              "-X main.version=${version}+${rev}"
+            ];
 
             preBuild = ''
               go generate ./...
