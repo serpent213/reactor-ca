@@ -586,8 +586,11 @@ func createTestApp(t *testing.T, config testAppConfig) (*app.Application, *mockS
 		}
 	}
 	mockCrypto.EncryptPrivateKeyFunc = func(key crypto.Signer) ([]byte, error) {
-		pub := key.Public().(*ecdsa.PublicKey)
-		return []byte(fmt.Sprintf("encrypted-key-%x", pub.X.Bytes())), nil
+		pub, err := key.Public().(*ecdsa.PublicKey).Bytes()
+		if err != nil {
+			return nil, err
+		}
+		return []byte(fmt.Sprintf("encrypted-key-%x", pub)), nil
 	}
 
 	mockUserInt := &mockUserInteraction{confirmResponse: true}

@@ -225,7 +225,7 @@ func (s *Service) ValidateKeyPair(cert *x509.Certificate, key crypto.Signer) err
 		if !ok {
 			return fmt.Errorf("private key type does not match public key type")
 		}
-		if pub.X.Cmp(priv.X) != 0 || pub.Y.Cmp(priv.Y) != 0 {
+		if !pub.Equal(&priv.PublicKey) {
 			return domain.ErrKeyCertMismatch
 		}
 	case ed25519.PublicKey:
