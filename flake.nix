@@ -24,7 +24,7 @@
             version = "1.0.0-rc.2";
             src = ./.;
 
-            vendorHash = "sha256-5GYpNMUFTNnsWtMhd9QNm5xAAxMc0sTBaoAlqpfl/9o=";
+            vendorHash = "sha256-5KZ9wXpgz7l8478IUtLRmaXGFUyrn/lZjgmSw4V29jg=";
 
             preBuild = ''
               go generate ./...
