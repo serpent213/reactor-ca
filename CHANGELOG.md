@@ -5,6 +5,20 @@ All notable changes to ReactorCA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-11-28
+
+### Fixed
+- **Expiration display**: Negative remaining time on expired certificates is shown correctly
+- **Wrong password detection**: Incorrect passwords are reported as such again with age 1.3
+- **Nix package version**: The flake build now reports its version and commit instead of `dev`
+
+### Changed
+- **Dependencies**: age 1.3.1, cobra 1.10.2, tablewriter 1.1.3, x/term 0.39.0, x/text 0.33.0
+- **Documentation**: README updates and `INSTALL_CA.md` guide for installing the CA certificate on clients
+
+### Removed
+- **Dependabot**: Automated dependency update PRs are disabled
+
 ## [1.0.0-rc.2] - 2025-08-05
 
 ### Fixed

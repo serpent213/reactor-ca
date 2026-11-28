@@ -16,7 +16,7 @@
       system:
       let
         pkgs = import nixpkgs { inherit system; };
-        version = "1.0.0-rc.2";
+        version = "1.0.0";
         # A flake can't see git tags, so append the commit as semver build
         # metadata instead of the justfile's tag-dependent -unstable suffix.
         rev = self.shortRev or self.dirtyShortRev or "unknown";
