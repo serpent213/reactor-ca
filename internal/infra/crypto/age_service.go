@@ -5,6 +5,7 @@ import (
 	"crypto"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 
@@ -69,7 +70,8 @@ func (s *AgeService) DecryptPrivateKey(data []byte) (crypto.Signer, error) {
 	r, err := age.Decrypt(bytes.NewReader(data), identity)
 	if err != nil {
 		// Map age decryption errors to domain errors for better UX
-		if err.Error() == "no identity matched any of the recipients" {
+		var noMatch *age.NoIdentityMatchError
+		if errors.As(err, &noMatch) {
 			return nil, domain.ErrIncorrectPassword
 		}
 		return nil, fmt.Errorf("failed to decrypt private key: %w", err)
