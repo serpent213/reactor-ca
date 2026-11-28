@@ -28,7 +28,9 @@
             inherit version;
             src = ./.;
 
-            vendorHash = "sha256-5KZ9wXpgz7l8478IUtLRmaXGFUyrn/lZjgmSw4V29jg=";
+            vendorHash = "sha256-xSY5QtwUTZXwVZNGdu5jVdJYfh8rRk6q1C5jHNmSqkM=";
+            # go generate only copies the schemas; vendoring doesn't need it.
+            overrideModAttrs = _: { preBuild = ""; };
 
             ldflags = [
               "-s"
