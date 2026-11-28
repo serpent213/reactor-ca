@@ -26,85 +26,102 @@ const (
 	testInteractiveChangedPassword = "interactive-test-password-369"
 )
 
-// testPluginMain implements the age plugin protocol for testing.
-// This is called when the test binary is executed as "age-plugin-reactortest".
+// pluginStanza is one stanza of the age plugin protocol.
+type pluginStanza struct {
+	typ  string
+	args []string
+	body string // base64 body, wrapped lines joined
+}
+
+// readPluginStanza reads a "-> type args..." line and the base64 body that
+// follows it. The body ends with the first line shorter than 64 columns,
+// which may be empty.
+func readPluginStanza(r *bufio.Reader) (pluginStanza, error) {
+	line, err := r.ReadString('\n')
+	if err != nil {
+		return pluginStanza{}, err
+	}
+	header, ok := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "-> ")
+	fields := strings.Fields(header)
+	if !ok || len(fields) == 0 {
+		return pluginStanza{}, fmt.Errorf("malformed stanza header %q", line)
+	}
+	s := pluginStanza{typ: fields[0], args: fields[1:]}
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil {
+			return pluginStanza{}, err
+		}
+		line = strings.TrimSuffix(line, "\n")
+		s.body += line
+		if len(line) < 64 {
+			return s, nil
+		}
+	}
+}
+
+// readPluginPhase reads stanzas up to "done", dropping the grease stanzas
+// that age sends at random.
+func readPluginPhase(r *bufio.Reader) ([]pluginStanza, error) {
+	var stanzas []pluginStanza
+	for {
+		s, err := readPluginStanza(r)
+		if err != nil {
+			return nil, err
+		}
+		if s.typ == "done" {
+			return stanzas, nil
+		}
+		if !strings.HasPrefix(s.typ, "grease-") {
+			stanzas = append(stanzas, s)
+		}
+	}
+}
+
+// pluginBody returns the body of the first stanza of type typ, or exits.
+func pluginBody(stanzas []pluginStanza, typ string) string {
+	for _, s := range stanzas {
+		if s.typ == typ {
+			return s.body
+		}
+	}
+	fmt.Fprintf(os.Stderr, "age-plugin-test: no %s stanza\n", typ)
+	os.Exit(1)
+	return ""
+}
+
+// testPluginMain implements the age plugin protocol for testing. The
+// "encryption" passes the file key through unchanged. This is called when
+// the test binary is executed as "age-plugin-test".
 func testPluginMain() {
 	if len(os.Args) < 2 {
 		os.Exit(1)
 	}
 
+	var reply string
+	r := bufio.NewReader(os.Stdin)
+	stanzas, err := readPluginPhase(r)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "age-plugin-test: %v\n", err)
+		os.Exit(1)
+	}
+
 	switch os.Args[1] {
 	case "--age-plugin=recipient-v1":
-		// Implement encryption flow
-		scanner := bufio.NewScanner(os.Stdin)
-
-		// Read add-recipient stanza
-		scanner.Scan() // -> add-recipient
-		scanner.Scan() // body
-
-		// Read grease stanza
-		scanner.Scan() // -> grease-*
-		scanner.Scan() // body
-
-		// Read wrap-file-key stanza
-		scanner.Scan() // -> wrap-file-key
-		scanner.Scan() // body (file key to "encrypt")
-		fileKey := scanner.Text()
-
-		// Read extension-labels stanza
-		scanner.Scan() // -> extension-labels
-		scanner.Scan() // body
-
-		// Read done stanza
-		scanner.Scan() // -> done
-		scanner.Scan() // body
-
-		// Send recipient-stanza response
-		fmt.Printf("-> recipient-stanza 0 test\n")
-		fmt.Printf("%s\n", fileKey) // "encrypt" by passing through
-
-		// Wait for ack
-		scanner.Scan() // ok
-		scanner.Scan() // body
-
-		// Send done
-		fmt.Printf("-> done\n\n")
-
+		fileKey := pluginBody(stanzas, "wrap-file-key")
+		reply = fmt.Sprintf("-> recipient-stanza 0 test\n%s\n", fileKey)
 	case "--age-plugin=identity-v1":
-		// Implement decryption flow
-		scanner := bufio.NewScanner(os.Stdin)
-
-		// Read add-identity stanza
-		scanner.Scan() // -> add-identity
-		scanner.Scan() // body
-
-		// Read grease stanza
-		scanner.Scan() // -> grease-*
-		scanner.Scan() // body
-
-		// Read recipient-stanza
-		scanner.Scan() // -> recipient-stanza
-		scanner.Scan() // body ("encrypted" file key)
-		encryptedFileKey := scanner.Text()
-
-		// Read done stanza
-		scanner.Scan() // -> done
-		scanner.Scan() // body
-
-		// Send file-key response
-		fmt.Printf("-> file-key 0\n")
-		fmt.Printf("%s\n", encryptedFileKey) // "decrypt" by passing through
-
-		// Wait for ack
-		scanner.Scan() // ok
-		scanner.Scan() // body
-
-		// Send done
-		fmt.Printf("-> done\n\n")
-
+		fileKey := pluginBody(stanzas, "recipient-stanza")
+		reply = fmt.Sprintf("-> file-key 0\n%s\n", fileKey)
 	default:
 		os.Exit(1)
 	}
+
+	fmt.Print(reply)
+	if _, err := readPluginStanza(r); err != nil { // ok
+		os.Exit(1)
+	}
+	fmt.Print("-> done\n\n")
 }
 
 // TestMain sets up the test environment. It checks for the `openssl` dependency,
